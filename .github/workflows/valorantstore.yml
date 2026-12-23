@@ -29,6 +29,24 @@ jobs:
       - name: Install dependencies
         run: python -m pip install --upgrade pip && pip install requests pillow
 
+      - name: Patch ticket refresh compatibility
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          path = Path("scripts/valorantstore.py")
+          text = path.read_text(encoding="utf-8")
+          old = '''    checked(api_post(session, "/go/auth/get_client_tmp_ticket", {
+        "config_params": {"lang_type": 0}, "ct": ct}))'''
+          new = '''    try:
+        checked(api_post(session, "/go/auth/get_client_tmp_ticket", {
+            "config_params": {"lang_type": 0}, "ct": ct}))
+    except TaskError:
+        pass'''
+          if old not in text:
+              raise SystemExit("valorantstore.py patch target not found")
+          path.write_text(text.replace(old, new, 1), encoding="utf-8")
+          PY
+
       - name: Run 掌瓦每日商店
         env:
           VALORANT_COOKIE: ${{ secrets.VALORANT_COOKIE }}
