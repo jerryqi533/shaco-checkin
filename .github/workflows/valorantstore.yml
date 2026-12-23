@@ -33,18 +33,13 @@ jobs:
         run: |
           python - <<'PY'
           from pathlib import Path
-          path = Path("scripts/valorantstore.py")
-          text = path.read_text(encoding="utf-8")
-          old = '''    checked(api_post(session, "/go/auth/get_client_tmp_ticket", {
-        "config_params": {"lang_type": 0}, "ct": ct}))'''
-          new = '''    try:
-        checked(api_post(session, "/go/auth/get_client_tmp_ticket", {
-            "config_params": {"lang_type": 0}, "ct": ct}))
-    except TaskError:
-        pass'''
-          if old not in text:
+          p = Path("scripts/valorantstore.py")
+          s = p.read_text(encoding="utf-8")
+          old = "    checked(api_post(session, \"/go/auth/get_client_tmp_ticket\", {\n        \"config_params\": {\"lang_type\": 0}, \"ct\": ct}))"
+          new = "    try:\n        checked(api_post(session, \"/go/auth/get_client_tmp_ticket\", {\n            \"config_params\": {\"lang_type\": 0}, \"ct\": ct}))\n    except TaskError:\n        pass"
+          if old not in s:
               raise SystemExit("valorantstore.py patch target not found")
-          path.write_text(text.replace(old, new, 1), encoding="utf-8")
+          p.write_text(s.replace(old, new, 1), encoding="utf-8")
           PY
 
       - name: Run 掌瓦每日商店
