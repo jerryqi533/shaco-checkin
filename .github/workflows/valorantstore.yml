@@ -1,0 +1,60 @@
+name: 掌瓦每日商店播报
+
+on:
+  workflow_dispatch:
+  schedule:
+    # 每天 UTC 00:17（北京时间 08:17）运行
+    - cron: "17 0 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: valorant-store
+  cancel-in-progress: false
+
+jobs:
+  store:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: python -m pip install --upgrade pip && pip install requests pillow
+
+      - name: Run 掌瓦每日商店
+        env:
+          VALORANT_COOKIE: ${{ secrets.VALORANT_COOKIE }}
+          VALORANT_FONT_PATH: ${{ secrets.VALORANT_FONT_PATH }}
+          TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+          TG_USER_ID: ${{ secrets.TG_USER_ID }}
+          FSKEY: ${{ secrets.FSKEY }}
+          FS_KEY: ${{ secrets.FS_KEY }}
+          QYWX_KEY: ${{ secrets.QYWX_KEY }}
+          BARK_PUSH: ${{ secrets.BARK_PUSH }}
+          PUSH_PLUS_TOKEN: ${{ secrets.PUSH_PLUS_TOKEN }}
+          SERVERCHAN_KEY: ${{ secrets.SERVERCHAN_KEY }}
+          PUSH_KEY: ${{ secrets.PUSH_KEY }}
+          QINGLONG_NOTIFY: "1"
+        run: |
+          # 上游脚本在待检查状态默认关闭通知；仅在本仓库运行副本中启用
+          sed -i 's/QINGLONG_NOTIFY"\] = "0"/QINGLONG_NOTIFY"] = "1"/' scripts/valorantstore.py
+          python scripts/valorantstore.py 2>&1 | tee valorant-report.txt
+
+      - name: Write Job Summary
+        if: always()
+        run: |
+          if [ -s valorant-report.txt ]; then
+            echo '## 掌瓦每日商店播报' >> "$GITHUB_STEP_SUMMARY"
+            echo '' >> "$GITHUB_STEP_SUMMARY"
+            echo '```text' >> "$GITHUB_STEP_SUMMARY"
+            cat valorant-report.txt >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+          fi
